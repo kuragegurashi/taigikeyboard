@@ -355,6 +355,7 @@ pub fn manual_convert(ch: char) -> Option<char> {
         'ㄇ' => 'ㄣ',
         'ㆭ' => 'ㄥ',
         'ㄥ' => 'ㆭ',
+        'ㄤ' => 'ㆲ',
         'ㆲ' => 'ㆱ',
         'ㆱ' => 'ㆲ',
         '\u{02ea}' => '\u{02c7}', // ˪ → ˇ
@@ -677,7 +678,7 @@ mod tests {
     }
 
     #[test]
-    fn manual_convert_covers_all_42_entries_and_ignores_unmapped_chars() {
+    fn manual_convert_covers_all_43_entries_and_ignores_unmapped_chars() {
         let pairs = [
             ('ㄅ', 'ㆠ'),
             ('ㆠ', 'ㄅ'),
@@ -711,6 +712,7 @@ mod tests {
             ('ㄇ', 'ㄣ'),
             ('ㆭ', 'ㄥ'),
             ('ㄥ', 'ㆭ'),
+            ('ㄤ', 'ㆲ'),
             ('ㆲ', 'ㆱ'),
             ('ㆱ', 'ㆲ'),
             ('\u{02ea}', '\u{02c7}'),
@@ -722,7 +724,7 @@ mod tests {
             ('ㆻ', 'ㄍ'),
             ('ㆷ', 'ㄏ'),
         ];
-        assert_eq!(pairs.len(), 42);
+        assert_eq!(pairs.len(), 43);
         for (input, expected) in pairs {
             assert_eq!(super::manual_convert(input), Some(expected), "{input:?}");
         }

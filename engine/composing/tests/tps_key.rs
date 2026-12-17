@@ -387,6 +387,13 @@ fn tps_manual_convert_cycles_glyphs_and_keeps_literal_stop_codas() {
         assert_eq!(raw_of(&nasal), expected);
     }
 
+    let mut ang = Engine::new();
+    tps_key(&mut ang, "ㄤ");
+    for expected in ["ㆲ", "ㆱ", "ㆲ"] {
+        manual_convert(&mut ang, &cfg);
+        assert_eq!(raw_of(&ang), expected);
+    }
+
     // Stop codas revert literally without re-folding back to stop codas:
     // ㄚㄅ -> ㄚㆴ (on typing), then manual conversion yields ㄚㄅ -> ㄚㆠ.
     let mut stop = Engine::new();
