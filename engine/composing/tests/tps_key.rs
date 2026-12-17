@@ -357,3 +357,94 @@ fn tps_ing_auto_correct_rewrites_ng_after_i_when_enabled() {
         assert_eq!(raw_of(&engine), expected, "{keys:?}");
     }
 }
+
+fn manual_convert(engine: &mut Engine, cfg: &AppConfig) -> ComposingResponse {
+    requests::handle(
+        &req(Method::TpsManualConvert(
+            protos::engine::TpsManualConvert {},
+        )),
+        engine,
+        cfg,
+    )
+    .unwrap()
+}
+
+#[test]
+fn tps_manual_convert_cycles_glyphs_and_keeps_literal_stop_codas() {
+    let cfg = config_tps();
+    // 2-cycles & 3-cycles via TpsManualConvert.
+    let mut engine = Engine::new();
+    tps_key(&mut engine, "ㄧ");
+    for expected in ["ㆪ", "ㆳ", "ㄧ"] {
+        manual_convert(&mut engine, &cfg);
+        assert_eq!(raw_of(&engine), expected);
+    }
+
+    let mut nasal = Engine::new();
+    tps_key(&mut nasal, "ㄣ");
+    for expected in ["ㆬ", "ㄇ", "ㄣ"] {
+        manual_convert(&mut nasal, &cfg);
+        assert_eq!(raw_of(&nasal), expected);
+    }
+
+    // Stop codas revert literally without re-folding back to stop codas:
+    // ㄚㄅ -> ㄚㆴ (on typing), then manual conversion yields ㄚㄅ -> ㄚㆠ.
+    let mut stop = Engine::new();
+    type_keys(&mut stop, "ㄚㄅ");
+    assert_eq!(raw_of(&stop), "ㄚㆴ");
+    manual_convert(&mut stop, &cfg);
+    assert_eq!(raw_of(&stop), "ㄚㄅ");
+    manual_convert(&mut stop, &cfg);
+    assert_eq!(raw_of(&stop), "ㄚㆠ");
+
+    for (typed, reverted) in [("ㄚㄉ", "ㄚㄉ"), ("ㄚㄍ", "ㄚㄍ"), ("ㄚㄏ", "ㄚㄏ")] {
+        let mut e = Engine::new();
+        type_keys(&mut e, typed);
+        manual_convert(&mut e, &cfg);
+        assert_eq!(raw_of(&e), reverted);
+    }
+
+    // Tone marks: ˪ <-> ˇ, ˊ <-> ˆ.
+    let mut tone = Engine::new();
+    type_keys(&mut tone, "ㄚ˪");
+    manual_convert(&mut tone, &cfg);
+    assert_eq!(raw_of(&tone), "ㄚˇ");
+    manual_convert(&mut tone, &cfg);
+    assert_eq!(raw_of(&tone), "ㄚ˪");
+    type_keys(&mut tone, "ˊ");
+    manual_convert(&mut tone, &cfg);
+    assert_eq!(raw_of(&tone), "ㄚ˪ˆ");
+    manual_convert(&mut tone, &cfg);
+    assert_eq!(raw_of(&tone), "ㄚ˪ˊ");
+}
+
+#[test]
+fn tps_manual_convert_ignores_idle_start_of_tail_and_unmapped_chars() {
+    let cfg = config_tps();
+    let mut idle = Engine::new();
+    assert!(manual_convert(&mut idle, &cfg).effect.is_empty());
+
+    let mut engine = Engine::new();
+    type_keys(&mut engine, "ㄍㄚㆵ˙");
+    // Caret sits after combining tone-8 dot U+0307 (unmapped) -> no-op.
+    assert!(manual_convert(&mut engine, &cfg).effect.is_empty());
+
+    // Step left onto ㆵ and convert to ㄉ without disturbing U+0307 after caret.
+    engine.apply(
+        Intent::MoveCaret {
+            direction: Some(CaretDirection::Left),
+        },
+        &cfg,
+    );
+    manual_convert(&mut engine, &cfg);
+    assert_eq!(raw_of(&engine), "ㄍㄚㄉ\u{0307}");
+
+    // Jump to start of tail (nothing before caret) -> no-op.
+    engine.apply(
+        Intent::MoveCaret {
+            direction: Some(CaretDirection::Start),
+        },
+        &cfg,
+    );
+    assert!(manual_convert(&mut engine, &cfg).effect.is_empty());
+}

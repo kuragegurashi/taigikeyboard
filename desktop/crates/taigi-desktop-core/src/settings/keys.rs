@@ -104,6 +104,12 @@ pub const IS_TPS_AUTO_CORRECT_ENABLED: SettingsKey<bool> = SettingsKey::new(
     "tpsAutoCorrectEnabled",
     ENGINE_DEFAULTS.is_tps_auto_correct_enabled,
 );
+/// Manual TPS glyph conversion via Shift tap while composing in the TPS buffer.
+/// Defaults ON (`true`) on Web.
+pub const IS_TPS_MANUAL_CONVERSION_ENABLED: SettingsKey<bool> =
+    SettingsKey::new("tpsManualConversionEnabled", true);
+// Pinned at compile time so a silent flip to OFF is loud.
+const _: () = assert!(IS_TPS_MANUAL_CONVERSION_ENABLED.default);
 // RETIRED 2026-09-30: `frequencyRecordingEnabled`. No platform has a UI for it
 // and the engine counts every pick now. A hand-edited `false` in an existing
 // `settings.json` is inert; spelling reserved.
@@ -481,7 +487,7 @@ pub(crate) const CLEARED_COMPOSING_CHORD: &str = "";
 /// Swift twin: `SettingsStore.swift` `resetGeneralSettings`. The input mode
 /// takes the romanization TPS returns to and the TPS key panel with it; the
 /// Telex guide's wish resets beside them.
-pub(crate) const GENERAL_KEYS: [&str; 18] = [
+pub(crate) const GENERAL_KEYS: [&str; 19] = [
     INPUT_MODE.name,
     KEYBOARD_LAYOUT.name,
     LAST_ROMANIZATION_MODE.name,
@@ -492,6 +498,7 @@ pub(crate) const GENERAL_KEYS: [&str; 18] = [
     IS_C_AFFRICATE_ENABLED.name,
     IS_F_HYPHEN_ENABLED.name,
     IS_TPS_AUTO_CORRECT_ENABLED.name,
+    IS_TPS_MANUAL_CONVERSION_ENABLED.name,
     IS_HANJI_FIRST.name,
     OUTPUT_BOTH_SCRIPTS.name,
     IS_AUTO_SPACE_ENABLED.name,

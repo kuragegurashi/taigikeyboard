@@ -13,8 +13,8 @@ use taigi_desktop_core::platform::DesktopPlatform;
 use taigi_desktop_core::runtime::{DesktopRuntime, RuntimeParts};
 use taigi_desktop_core::session::{
     begin_session, click_from_panel, commit_composition, end_session, navigate_from_panel,
-    process_key, refresh_composition, toggle_language_mode, tps_keyboard_press, Emit, EngineState,
-    ListSelection,
+    process_key, refresh_composition, toggle_language_mode, tps_keyboard_press, tps_shift_tap,
+    Emit, EngineState, ListSelection,
 };
 use taigi_desktop_core::settings::SettingsProvider;
 
@@ -250,6 +250,9 @@ impl WebSession {
                 .take_tap_on_release(VK_SHIFT_CODE, SHIFT_SCAN_CODES[index], now);
         if !is_tap {
             return self.reply(false, &[], None);
+        }
+        if let Some(emits) = tps_shift_tap(&self.runtime, CONTEXT, &mut self.state) {
+            return self.reply(true, &emits, None);
         }
         self.toggle_language_mode()
     }
@@ -1254,6 +1257,97 @@ mod tests {
                 ..press("?", "Slash")
             }));
             assert_eq!(preedit_text(reply), "ㄥ");
+        }
+    }
+
+    fn shift_tap_side(session: &mut WebSession, code: &str) -> Value {
+        let shift = BrowserKey {
+            shift: true,
+            ..press("Shift", code)
+        };
+        session.key_down(&shift);
+        parsed(session.key_up(&press("Shift", code)))
+    }
+
+    fn last_preedit(reply: &Value) -> String {
+        reply["emits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .rfind(|emit| emit["type"] == "preedit")
+            .unwrap()["text"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    }
+
+    #[test]
+    fn tps_shift_tap_converts_preedit_when_enabled_and_toggles_english_otherwise() {
+        // Default ON under TPS: both ShiftLeft and ShiftRight convert in buffer
+        // without toggling English.
+        {
+            let mut on = typing_tps();
+            let first = parsed(on.key_down(&press("1", "Digit1")));
+            assert_eq!(last_preedit(&first), "ㄅ");
+
+            let left = shift_tap_side(&mut on, "ShiftLeft");
+            assert_eq!(left["handled"], true);
+            assert_eq!(last_preedit(&left), "ㆠ");
+            assert!(!on.state.language_mode.is_english());
+
+            let right = shift_tap_side(&mut on, "ShiftRight");
+            assert_eq!(right["handled"], true);
+            assert_eq!(last_preedit(&right), "ㄅ");
+            assert!(!on.state.language_mode.is_english());
+
+            // Literal stop-coda reversion: ㄚㄅ -> ㄚㆴ -> ㄚㄅ -> ㄚㆠ.
+            on.key_down(&press("Backspace", "Backspace"));
+            on.key_down(&press("8", "Digit8"));
+            let coda = parsed(on.key_down(&press("1", "Digit1")));
+            assert_eq!(last_preedit(&coda), "ㄚㆴ");
+            assert_eq!(last_preedit(&shift_tap_side(&mut on, "ShiftLeft")), "ㄚㄅ");
+            assert_eq!(last_preedit(&shift_tap_side(&mut on, "ShiftRight")), "ㄚㆠ");
+
+            // Unmapped glyph in buffer (ㄉ) is an in-buffer no-op without toggling English.
+            on.key_down(&press("2", "Digit2"));
+            let unmapped = shift_tap_side(&mut on, "ShiftLeft");
+            assert_eq!(unmapped["handled"], true);
+            assert!(!emit_types(&unmapped).contains(&"commit"));
+            assert!(!on.state.language_mode.is_english());
+
+            // Shift+e chord types ㆣ and release does not convert back to ㄍ.
+            on.key_down(&BrowserKey {
+                shift: true,
+                ..press("Shift", "ShiftLeft")
+            });
+            let typed = parsed(on.key_down(&BrowserKey {
+                shift: true,
+                ..press("E", "KeyE")
+            }));
+            assert_eq!(last_preedit(&typed), "ㄚㆠㄉㆣ");
+            let released = parsed(on.key_up(&press("Shift", "ShiftLeft")));
+            assert_eq!(released["handled"], false);
+            assert!(!on.state.language_mode.is_english());
+        }
+
+        // Idle TPS Shift tap still toggles English.
+        {
+            let mut idle = typing_tps();
+            shift_tap_side(&mut idle, "ShiftLeft");
+            assert!(idle.state.language_mode.is_english());
+        }
+
+        // Turned OFF: Shift tap while composing TPS commits and toggles English.
+        {
+            let mut off = typing_tps();
+            off.set_settings(
+                r#"{"values":{"inputMode":"tps","tpsManualConversionEnabled":false}}"#,
+            )
+            .unwrap();
+            off.key_down(&press("1", "Digit1"));
+            let reply = shift_tap_side(&mut off, "ShiftLeft");
+            assert!(emit_types(&reply).contains(&"commit"));
+            assert!(off.state.language_mode.is_english());
         }
     }
 }
