@@ -323,10 +323,12 @@ pub fn adjust_with_auto_correct(
 /// (`ㆴ → ㄅ`) intact.
 pub fn manual_convert(ch: char) -> Option<char> {
     Some(match ch {
-        'ㄅ' => 'ㆠ',
+        'ㄅ' => 'ㆴ',
         'ㆠ' => 'ㄅ',
-        'ㄍ' => 'ㆣ',
+        'ㄉ' => 'ㆵ',
+        'ㄍ' => 'ㆻ',
         'ㆣ' => 'ㄍ',
+        'ㄏ' => 'ㆷ',
         'ㄎ' => 'ㄫ',
         'ㄫ' => 'ㄎ',
         'ㄐ' => 'ㆢ',
@@ -355,7 +357,6 @@ pub fn manual_convert(ch: char) -> Option<char> {
         'ㄇ' => 'ㆬ',
         'ㆭ' => 'ㄥ',
         'ㄥ' => 'ㆭ',
-        'ㄤ' => 'ㆲ',
         'ㆲ' => 'ㆱ',
         'ㆱ' => 'ㆲ',
         '\u{02ea}' => '\u{02c7}', // ˪ → ˇ
@@ -678,12 +679,14 @@ mod tests {
     }
 
     #[test]
-    fn manual_convert_covers_all_43_entries_and_ignores_unmapped_chars() {
+    fn manual_convert_covers_all_44_entries_and_ignores_unmapped_chars() {
         let pairs = [
-            ('ㄅ', 'ㆠ'),
+            ('ㄅ', 'ㆴ'),
             ('ㆠ', 'ㄅ'),
-            ('ㄍ', 'ㆣ'),
+            ('ㄉ', 'ㆵ'),
+            ('ㄍ', 'ㆻ'),
             ('ㆣ', 'ㄍ'),
+            ('ㄏ', 'ㆷ'),
             ('ㄎ', 'ㄫ'),
             ('ㄫ', 'ㄎ'),
             ('ㄐ', 'ㆢ'),
@@ -712,7 +715,6 @@ mod tests {
             ('ㄇ', 'ㆬ'),
             ('ㆭ', 'ㄥ'),
             ('ㄥ', 'ㆭ'),
-            ('ㄤ', 'ㆲ'),
             ('ㆲ', 'ㆱ'),
             ('ㆱ', 'ㆲ'),
             ('\u{02ea}', '\u{02c7}'),
@@ -724,12 +726,12 @@ mod tests {
             ('ㆻ', 'ㄍ'),
             ('ㆷ', 'ㄏ'),
         ];
-        assert_eq!(pairs.len(), 43);
+        assert_eq!(pairs.len(), 44);
         for (input, expected) in pairs {
             assert_eq!(super::manual_convert(input), Some(expected), "{input:?}");
         }
         for unmapped in [
-            ' ', '-', 'ㄉ', 'ㄏ', 'ㄆ', '\u{02cb}', '\u{02eb}', '\u{02d9}', '\u{0307}', 'a',
+            ' ', '-', 'ㄤ', 'ㄊ', 'ㄆ', '\u{02cb}', '\u{02eb}', '\u{02d9}', '\u{0307}', 'a',
         ] {
             assert_eq!(super::manual_convert(unmapped), None, "{unmapped:?}");
         }

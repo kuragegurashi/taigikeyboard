@@ -387,28 +387,42 @@ fn tps_manual_convert_cycles_glyphs_and_keeps_literal_stop_codas() {
         assert_eq!(raw_of(&nasal), expected);
     }
 
+    // `ㄤ` is unmapped -> no-op with empty effects.
     let mut ang = Engine::new();
     tps_key(&mut ang, "ㄤ");
-    for expected in ["ㆲ", "ㆱ", "ㆲ"] {
-        manual_convert(&mut ang, &cfg);
-        assert_eq!(raw_of(&ang), expected);
-    }
+    assert!(manual_convert(&mut ang, &cfg).effect.is_empty());
+    assert_eq!(raw_of(&ang), "ㄤ");
 
-    // Stop codas revert literally without re-folding back to stop codas:
-    // ㄚㄅ -> ㄚㆴ (on typing), then manual conversion yields ㄚㄅ -> ㄚㆠ.
-    let mut stop = Engine::new();
-    type_keys(&mut stop, "ㄚㄅ");
-    assert_eq!(raw_of(&stop), "ㄚㆴ");
-    manual_convert(&mut stop, &cfg);
-    assert_eq!(raw_of(&stop), "ㄚㄅ");
-    manual_convert(&mut stop, &cfg);
-    assert_eq!(raw_of(&stop), "ㄚㆠ");
-
-    for (typed, reverted) in [("ㄚㄉ", "ㄚㄉ"), ("ㄚㄍ", "ㄚㄍ"), ("ㄚㄏ", "ㄚㄏ")] {
+    // Stop codas toggle literally without re-folding:
+    // ㄚㄅ -> ㄚㆴ (on typing), then manual conversion toggles ㄚㄅ <-> ㄚㆴ.
+    for (typed, base, coda) in [
+        ("ㄚㄅ", "ㄚㄅ", "ㄚㆴ"),
+        ("ㄚㄉ", "ㄚㄉ", "ㄚㆵ"),
+        ("ㄚㄍ", "ㄚㄍ", "ㄚㆻ"),
+        ("ㄚㄏ", "ㄚㄏ", "ㄚㆷ"),
+    ] {
         let mut e = Engine::new();
         type_keys(&mut e, typed);
+        assert_eq!(raw_of(&e), coda);
         manual_convert(&mut e, &cfg);
-        assert_eq!(raw_of(&e), reverted);
+        assert_eq!(raw_of(&e), base);
+        manual_convert(&mut e, &cfg);
+        assert_eq!(raw_of(&e), coda);
+    }
+
+    // Voiced initials still revert to base initial and then toggle into stop coda:
+    // ㆠ -> ㄅ -> ㆴ, ㆣ -> ㄍ -> ㆻ.
+    let mut voiced_b = Engine::new();
+    tps_key(&mut voiced_b, "ㆠ");
+    for expected in ["ㄅ", "ㆴ", "ㄅ"] {
+        manual_convert(&mut voiced_b, &cfg);
+        assert_eq!(raw_of(&voiced_b), expected);
+    }
+    let mut voiced_g = Engine::new();
+    tps_key(&mut voiced_g, "ㆣ");
+    for expected in ["ㄍ", "ㆻ", "ㄍ"] {
+        manual_convert(&mut voiced_g, &cfg);
+        assert_eq!(raw_of(&voiced_g), expected);
     }
 
     // Tone marks: ˪ <-> ˇ, ˊ <-> ˆ.

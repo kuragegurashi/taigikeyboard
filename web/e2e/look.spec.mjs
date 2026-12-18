@@ -1182,7 +1182,7 @@ test("TPS Manual Conversion toggle follows Input Mode, persists, and converts on
   await editor.press("1");
   await expect(preedit(page)).toContainText("ㄅ");
   await editor.press("ShiftLeft");
-  await expect(preedit(page)).toContainText("ㆠ");
+  await expect(preedit(page)).toContainText("ㆴ");
   await editor.press("ShiftRight");
   await expect(preedit(page)).toContainText("ㄅ");
 

@@ -1292,7 +1292,7 @@ mod tests {
 
             let left = shift_tap_side(&mut on, "ShiftLeft");
             assert_eq!(left["handled"], true);
-            assert_eq!(last_preedit(&left), "ㆠ");
+            assert_eq!(last_preedit(&left), "ㆴ");
             assert!(!on.state.language_mode.is_english());
 
             let right = shift_tap_side(&mut on, "ShiftRight");
@@ -1300,16 +1300,16 @@ mod tests {
             assert_eq!(last_preedit(&right), "ㄅ");
             assert!(!on.state.language_mode.is_english());
 
-            // Literal stop-coda reversion: ㄚㄅ -> ㄚㆴ -> ㄚㄅ -> ㄚㆠ.
+            // Literal stop-coda toggling: ㄚㄅ -> ㄚㆴ -> ㄚㄅ -> ㄚㆴ.
             on.key_down(&press("Backspace", "Backspace"));
             on.key_down(&press("8", "Digit8"));
             let coda = parsed(on.key_down(&press("1", "Digit1")));
             assert_eq!(last_preedit(&coda), "ㄚㆴ");
             assert_eq!(last_preedit(&shift_tap_side(&mut on, "ShiftLeft")), "ㄚㄅ");
-            assert_eq!(last_preedit(&shift_tap_side(&mut on, "ShiftRight")), "ㄚㆠ");
+            assert_eq!(last_preedit(&shift_tap_side(&mut on, "ShiftRight")), "ㄚㆴ");
 
-            // Unmapped glyph in buffer (ㄉ) is an in-buffer no-op without toggling English.
-            on.key_down(&press("2", "Digit2"));
+            // Unmapped glyph in buffer (ㄤ) is an in-buffer no-op without toggling English.
+            on.key_down(&press(";", "Semicolon"));
             let unmapped = shift_tap_side(&mut on, "ShiftLeft");
             assert_eq!(unmapped["handled"], true);
             assert!(!emit_types(&unmapped).contains(&"commit"));
@@ -1324,7 +1324,7 @@ mod tests {
                 shift: true,
                 ..press("E", "KeyE")
             }));
-            assert_eq!(last_preedit(&typed), "ㄚㆠㄉㆣ");
+            assert_eq!(last_preedit(&typed), "ㄚㆴㄤㆣ");
             let released = parsed(on.key_up(&press("Shift", "ShiftLeft")));
             assert_eq!(released["handled"], false);
             assert!(!on.state.language_mode.is_english());
