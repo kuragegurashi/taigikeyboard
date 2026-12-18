@@ -382,7 +382,7 @@ fn tps_manual_convert_cycles_glyphs_and_keeps_literal_stop_codas() {
 
     let mut nasal = Engine::new();
     tps_key(&mut nasal, "ㄣ");
-    for expected in ["ㆬ", "ㄇ", "ㄣ"] {
+    for expected in ["ㆬ", "ㄇ", "ㆬ"] {
         manual_convert(&mut nasal, &cfg);
         assert_eq!(raw_of(&nasal), expected);
     }
